@@ -1,0 +1,265 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.wrap{padding:1.5rem 0}
+h2{font-size:18px;font-weight:500;color:var(--color-text-primary)}
+.sub{font-size:13px;color:var(--color-text-secondary);margin-top:4px;margin-bottom:1.25rem}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.25rem;margin-bottom:1rem}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+label{font-size:13px;color:var(--color-text-secondary);display:block;margin-bottom:6px}
+select{width:100%;padding:8px 12px;font-size:14px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-secondary);color:var(--color-text-primary);cursor:pointer}
+select:focus{outline:none;box-shadow:0 0 0 2px var(--color-border-info)}
+.result-hidden{display:none}
+.fare-big{font-size:42px;font-weight:500;color:var(--color-text-primary);line-height:1}
+.fare-lbl{font-size:13px;color:var(--color-text-secondary);margin-top:5px}
+.badge{display:inline-block;font-size:12px;padding:3px 10px;border-radius:var(--border-radius-md);margin-top:8px}
+.badge-info{background:var(--color-background-info);color:var(--color-text-info)}
+.badge-warn{background:var(--color-background-warning);color:var(--color-text-warning)}
+.result-center{text-align:center;padding:1rem;background:var(--color-background-secondary);border-radius:var(--border-radius-md)}
+.sec-title{font-size:12px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.stop-list{list-style:none}
+.stop-list li{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:13px;color:var(--color-text-secondary)}
+.stop-list li:last-child{border-bottom:none}
+.stop-list li.hl-from{color:var(--color-text-success);font-weight:500}
+.stop-list li.hl-to{color:var(--color-text-info);font-weight:500}
+.tag{font-size:11px;padding:2px 7px;border-radius:var(--border-radius-md)}
+.tag-from{background:var(--color-background-success);color:var(--color-text-success)}
+.tag-to{background:var(--color-background-info);color:var(--color-text-info)}
+.no-route{text-align:center;padding:1.5rem;color:var(--color-text-secondary);font-size:14px;background:var(--color-background-danger);border-radius:var(--border-radius-md)}
+.warn-box{font-size:12px;padding:8px 12px;border-radius:var(--border-radius-md);background:var(--color-background-warning);color:var(--color-text-warning);margin-top:.75rem}
+.leg{border-left:2px solid var(--color-border-tertiary);padding-left:10px;margin-bottom:.75rem}
+.leg-title{font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-bottom:4px}
+</style>
+
+<div class="wrap">
+  <h2>ঢাকা বাস ভাড়া ক্যালকুলেটর</h2>
+  <div class="sub">যেকোনো দুটো স্টপেজ বেছে নিন — সরাসরি বা সংযুক্ত রুটে ভাড়া দেখাবে</div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <label>যাত্রা শুরু (From)</label>
+        <select id="frm" onchange="calc()"><option value="">-- বেছে নিন --</option></select>
+      </div>
+      <div>
+        <label>গন্তব্য (To)</label>
+        <select id="too" onchange="calc()"><option value="">-- বেছে নিন --</option></select>
+      </div>
+    </div>
+    <div id="result-area"></div>
+  </div>
+
+  <div id="detail-card" class="card result-hidden">
+    <div class="sec-title">রুট বিবরণ</div>
+    <div id="detail-body"></div>
+  </div>
+</div>
+
+<script>
+const routes=[
+  {id:"A-377",name:"ডেমরা ব্রিজ → নবীনগর",stops:[
+    {n:"ডেমরা ব্রিজ",f:0},{n:"ডেমরা স্টাফ কোয়ার্টার",f:10},{n:"মেরাদিয়া (নতুন রাস্তা)",f:22},
+    {n:"রামপুরা (বনশ্রী)",f:29},{n:"মৌচাক",f:35},{n:"কাকরাইল",f:38},{n:"শাহবাগ",f:43},
+    {n:"সাইন্সল্যাব",f:46},{n:"আসাদ গেট",f:56},{n:"কল্যাণপুর",f:62},{n:"গাবতলী",f:64},
+    {n:"সাভার",f:77},{n:"নবীনগর",f:119}
+  ]},
+  {id:"A-378",name:"ডেমরা স্টাফ কোয়ার্টার → বসিলা",stops:[
+    {n:"ডেমরা স্টাফ কোয়ার্টার",f:0},{n:"মেরাদিয়া বাজার",f:20},{n:"রামপুরা",f:27},
+    {n:"মৌচাক",f:34},{n:"মগবাজার",f:36},{n:"বাংলামটর",f:39},{n:"ফার্মগেট",f:44},
+    {n:"আসাদ গেট",f:49},{n:"মোহাম্মদপুর",f:52},{n:"বসিলা",f:59}
+  ]},
+  {id:"A-324",name:"বসিলা → আমুলিয়া স্টাফ কোয়ার্টার",stops:[
+    {n:"বসিলা",f:0},{n:"মোহাম্মদপুর",f:10},{n:"আসাদ গেট",f:10},{n:"খেজুর বাগান",f:10},
+    {n:"বিজয় স্মরণী",f:14},{n:"মহাখালী",f:21},{n:"গুলশান-১",f:25},{n:"বাড্ডা লিংক রোড",f:30},
+    {n:"রামপুরা",f:35},{n:"বনশ্রী",f:38},{n:"ত্রিমোহনী",f:44},{n:"নর্দাপাড়া ব্রিজ",f:51},
+    {n:"মন্থাহাজীর মোড়",f:53},{n:"আমুলিয়া স্টাফ কোয়ার্টার",f:59}
+  ]},
+  {id:"A-314",name:"হেমায়েতপুর → ডেমরা স্টাফ কোয়ার্টার",stops:[
+    {n:"হেমায়েতপুর",f:0},{n:"গাবতলী",f:18},{n:"টেকনিক্যাল",f:22},{n:"মিরপুর-১",f:27},
+    {n:"মিরপুর-২",f:30},{n:"মিরপুর-৬",f:33},{n:"মিরপুর-১১",f:37},{n:"কালশি মোড়",f:46},
+    {n:"ইসিবি চত্বর",f:51},{n:"কুড়িল বিশ্বরোড",f:58},{n:"রামপুরা",f:75},{n:"বনশ্রী",f:78},
+    {n:"মেরাদিয়া বাজার",f:83},{n:"ডেমরা স্টাফ কোয়ার্টার",f:98}
+  ]},
+  {id:"A-381",name:"গুলিস্তান → ভুলতা",stops:[
+    {n:"গুলিস্তান",f:0},{n:"ডেমরা",f:23},{n:"রূপসী",f:33},{n:"বরপা",f:37},{n:"ভুলতা (গাউছিয়া)",f:50}
+  ]},
+  {id:"বিহঙ্গ",name:"বিহঙ্গ পরিবহন (উত্তরা → গুলিস্তান)",approx:true,stops:[
+    {n:"আব্দুল্লাহপুর",f:0},{n:"উত্তরা",f:5},{n:"এয়ারপোর্ট",f:13},{n:"খিলক্ষেত",f:18},
+    {n:"বনানী",f:23},{n:"ফার্মগেট",f:45},{n:"শাহবাগ",f:58},{n:"গুলিস্তান",f:65}
+  ]},
+  {id:"তুরাগ",name:"তুরাগ পরিবহন (টঙ্গী → গুলিস্তান)",approx:true,stops:[
+    {n:"টঙ্গী",f:0},{n:"উত্তরা",f:10},{n:"এয়ারপোর্ট",f:18},{n:"মহাখালী",f:35},
+    {n:"ফার্মগেট",f:50},{n:"শাহবাগ",f:60},{n:"গুলিস্তান",f:70}
+  ]}
+];
+
+function bn(n){return Math.round(n).toString().replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[d])}
+
+// Build stop->routes index, normalizing common aliases
+const aliases={
+  "রামপুরা (বনশ্রী)":"রামপুরা","বনশ্রী":"রামপুরা (বনশ্রী)","মেরাদিয়া (নতুন রাস্তা)":"মেরাদিয়া বাজার",
+  "মেরাদিয়া বাজার":"মেরাদিয়া (নতুন রাস্তা)"
+};
+
+const stopIndex={};
+routes.forEach(r=>{
+  r.stops.forEach((s,i)=>{
+    if(!stopIndex[s.n])stopIndex[s.n]=[];
+    stopIndex[s.n].push({route:r,idx:i});
+  });
+});
+
+// All unique stop names sorted
+const allStops=[...new Set(routes.flatMap(r=>r.stops.map(s=>s.n)))].sort((a,b)=>a.localeCompare(b,'bn'));
+
+const frmSel=document.getElementById('frm');
+const tooSel=document.getElementById('too');
+allStops.forEach(name=>{
+  [frmSel,tooSel].forEach(sel=>{
+    const o=document.createElement('option');
+    o.value=name;o.textContent=name;
+    sel.appendChild(o);
+  });
+});
+
+function getAliases(name){
+  const set=new Set([name]);
+  if(aliases[name])set.add(aliases[name]);
+  // bidirectional
+  Object.entries(aliases).forEach(([k,v])=>{if(v===name)set.add(k);});
+  return [...set];
+}
+
+// Find direct route between two stops (including aliases)
+function findDirect(from,to){
+  const fromNames=getAliases(from);
+  const toNames=getAliases(to);
+  let best=null;
+  routes.forEach(r=>{
+    let fi=-1,ti=-1;
+    r.stops.forEach((s,i)=>{
+      if(fromNames.includes(s.n)&&fi===-1)fi=i;
+      if(toNames.includes(s.n)&&ti===-1)ti=i;
+    });
+    if(fi!==-1&&ti!==-1&&fi!==ti){
+      const dist=Math.abs(ti-fi);
+      if(!best||dist<best.dist)best={route:r,fi,ti,dist};
+    }
+  });
+  return best;
+}
+
+// Find transfer route (1 change)
+function findTransfer(from,to){
+  const fromNames=getAliases(from);
+  const toNames=getAliases(to);
+  // routes containing 'from'
+  const r1list=routes.filter(r=>r.stops.some(s=>fromNames.includes(s.n)));
+  // routes containing 'to'
+  const r2list=routes.filter(r=>r.stops.some(s=>toNames.includes(s.n)));
+  
+  let best=null;
+  r1list.forEach(r1=>{
+    r2list.forEach(r2=>{
+      if(r1===r2)return;
+      // find common stops
+      r1.stops.forEach((s1,i1)=>{
+        const aliases1=getAliases(s1.n);
+        r2.stops.forEach((s2,i2)=>{
+          if(!aliases1.includes(s2.n)&&s1.n!==s2.n)return;
+          // s1/s2 is the transfer point
+          // check order: from -> transfer on r1, transfer -> to on r2
+          const fi1=r1.stops.findIndex(s=>fromNames.includes(s.n));
+          const ti2=r2.stops.findIndex(s=>toNames.includes(s.n));
+          if(fi1===-1||ti2===-1)return;
+          if(fi1===i1||i2===ti2)return;
+          // valid transfer
+          const f1=Math.abs(r1.stops[i1].f - r1.stops[fi1].f);
+          const f2=Math.abs(r2.stops[ti2].f - r2.stops[i2].f);
+          const total=Math.max(10,f1)+Math.max(10,f2);
+          if(!best||total<best.total){
+            best={r1,r2,fi1,transferIdx1:i1,transferIdx2:i2,ti2,f1:Math.max(10,f1),f2:Math.max(10,f2),total,transferStop:s1.n};
+          }
+        });
+      });
+    });
+  });
+  return best;
+}
+
+function renderStops(route,fromIdx,toIdx){
+  const min=Math.min(fromIdx,toIdx);
+  const max=Math.max(fromIdx,toIdx);
+  let html='<ul class="stop-list">';
+  route.stops.forEach((s,i)=>{
+    if(i<min||i>max)return;
+    const isFrom=i===fromIdx,isTo=i===toIdx;
+    const cls=isFrom?'hl-from':isTo?'hl-to':'';
+    const tag=isFrom?'<span class="tag tag-from">আপনি</span>':isTo?'<span class="tag tag-to">গন্তব্য</span>':'';
+    html+=`<li class="${cls}"><span>${isFrom?'▶ ':isTo?'★ ':''}${s.n} ${tag}</span><span>৳${bn(s.f)}</span></li>`;
+  });
+  html+='</ul>';
+  return html;
+}
+
+function calc(){
+  const from=frmSel.value,to=tooSel.value;
+  const ra=document.getElementById('result-area');
+  const dc=document.getElementById('detail-card');
+  const db=document.getElementById('detail-body');
+  
+  if(!from||!to||from===to){
+    ra.innerHTML='';dc.classList.add('result-hidden');return;
+  }
+
+  const direct=findDirect(from,to);
+  if(direct){
+    const {route,fi,ti}=direct;
+    const f1=route.stops[fi].f, f2=route.stops[ti].f;
+    const fare=Math.max(10,Math.abs(f2-f1));
+    const approxNote=route.approx?'<div class="warn-box">⚠ এই রুটের ভাড়া আনুমানিক — প্রচলিত ভাড়ার উপর ভিত্তি করে দেওয়া হয়েছে।</div>':'';
+    
+    ra.innerHTML=`<div class="result-center">
+      <div class="fare-big">৳${bn(fare)}</div>
+      <div class="fare-lbl">আনুমানিক ভাড়া</div>
+      <span class="badge badge-info">${route.id} — ${route.name}</span>
+      ${approxNote}
+    </div>`;
+    
+    dc.classList.remove('result-hidden');
+    db.innerHTML=`<div class="leg"><div class="leg-title">${route.id} · ${route.name}</div>${renderStops(route,fi,ti)}</div>`;
+    return;
+  }
+
+  // Try transfer
+  const transfer=findTransfer(from,to);
+  if(transfer){
+    const {r1,r2,fi1,transferIdx1,transferIdx2,ti2,f1,f2,total,transferStop}=transfer;
+    const approxNote=(r1.approx||r2.approx)?'<div class="warn-box">⚠ এক বা একাধিক রুটের ভাড়া আনুমানিক।</div>':'';
+    
+    ra.innerHTML=`<div class="result-center">
+      <div class="fare-big">৳${bn(total)}</div>
+      <div class="fare-lbl">মোট আনুমানিক ভাড়া (১টি বাস বদল)</div>
+      <span class="badge badge-warn">ট্রান্সফার: ${transferStop}</span>
+      ${approxNote}
+    </div>`;
+    
+    dc.classList.remove('result-hidden');
+    db.innerHTML=`
+      <div class="leg">
+        <div class="leg-title">বাস ১ · ${r1.id} · ৳${bn(f1)}</div>
+        ${renderStops(r1,fi1,transferIdx1)}
+      </div>
+      <div style="font-size:13px;color:var(--color-text-secondary);padding:6px 0;text-align:center;">↕ এখানে বাস বদল করুন — ${transferStop}</div>
+      <div class="leg">
+        <div class="leg-title">বাস ২ · ${r2.id} · ৳${bn(f2)}</div>
+        ${renderStops(r2,transferIdx2,ti2)}
+      </div>`;
+    return;
+  }
+
+  // No route at all
+  ra.innerHTML=`<div class="no-route">এই দুটো স্টপেজের মধ্যে কোনো রুট পাওয়া যায়নি।<br><span style="font-size:12px;opacity:.8">ডেটা সীমিত — আরও রুট যোগ হলে কাজ করবে।</span></div>`;
+  dc.classList.add('result-hidden');
+}
+</script>
